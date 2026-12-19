@@ -48,7 +48,7 @@ dialog::backdrop{background:#061f2db0}#dlghead{position:sticky;top:0;z-index:2;b
 #collection{position:absolute;left:var(--left);bottom:var(--bottom);display:flex;gap:6px;align-items:center;min-height:40px;font-size:12px;padding:0 12px;z-index:3}#collection b{font-size:13px;color:#ffdb80}
 @media(max-width:900px){#status{left:56%;max-width:32%}}
 @media(max-width:760px){#brand>strong{display:none}#status{left:50%;max-width:46%}nav button{padding:0 9px}#collection{font-size:11px;padding:0 8px}#zoom button{width:32px}#zoom #fit{width:34px}}
-@media(max-width:645px),(orientation:portrait){
+@media(orientation:portrait){
  #brand>strong{display:inline}header{top:var(--top)}#status{top:calc(var(--top) + 49px);left:50%;max-width:94%}
  #zoom,#collection,#paging{bottom:calc(var(--bottom) + 57px)}
  #toast{bottom:calc(var(--bottom) + 112px)}
@@ -69,7 +69,7 @@ dialog::backdrop{background:#061f2db0}#dlghead{position:sticky;top:0;z-index:2;b
 #placesSwitch,#collection{white-space:nowrap}
 #status small{cursor:pointer}
 #matches{display:none}
-@media(max-width:645px),(orientation:portrait){
+@media(orientation:portrait){
  #matches:not([hidden]){display:flex;position:absolute;z-index:2;bottom:calc(var(--bottom) + 111px);width:100%;gap:8px;overflow-x:auto;padding:7px 10px;background:linear-gradient(transparent,#062634b0)}
  #matches button{flex-shrink:0;font-size:12px;padding:9px 12px}
 }
@@ -98,6 +98,19 @@ dialog::backdrop{background:#061f2db0}#dlghead{position:sticky;top:0;z-index:2;b
 #brand strong{font-size:14px}
 @media (min-width:646px) and (max-width:930px){#brand strong{display:none}}
 .art .missing{display:grid;place-items:center;background:#14323a;border:2px solid #ffe3a2;color:white;font-size:11px;border-radius:50%;width:32px;height:32px;margin:auto}
+#pan.fitted{overflow:clip;background:#0c2835}
+#pan.fitted #world{overflow:hidden}
+@media (orientation:landscape) and (max-height:380px){
+ .fitted .city{display:none}
+ .fitted .pin span,.fitted .site:not(.minimal) span{font-size:10px;padding:1px 4px;min-width:22px}
+}
+@media (orientation:landscape) and (max-width:645px){
+ body{--left:6px;--right:6px;--top:5px;--bottom:5px}
+ nav svg{display:none}
+ #paging button,#zoom button{width:30px}
+ #brand strong{display:none}
+ .fitted .pin,.fitted .site{min-width:26px;min-height:26px}
+}
 </style></head>
 <body data-mode="explore">
 <div id="pan"><div id="world"><div id="map"></div></div></div><div id="shade"></div>
@@ -235,17 +248,24 @@ function details(r,i){
  modal(nameOf(i)+'  ·  #'+String(i).padStart(3,'0'),'<div class="info">'+sprite(i)+'<div><strong>'+titleOf(r)+'</strong><div class="hint">'+connections[routes.indexOf(r)]+'</div></div></div><div class="actions"><button class="action gold" id="catch">'+(owns(i)?'Undo catch':'Mark caught')+'</button><button class="action soft" id="other">'+(mode==='find'?'View location':'Find on map')+'</button></div><div class="hint">'+$('game').selectedOptions[0].text+' · Percentages are individual encounter slots. Conditions can overlap.</div>'+[...rows].map(([k,ch])=>'<div class="detail">'+k+'<small>Slot rates &nbsp; <b>'+ch.map(v=>v?v+'%':'Unknown').join(' · ')+'</b></small></div>').join(''));
  $('catch').onclick=()=>change(i);$('other').onclick=()=>mode==='find'?choose('place',r):choose('find',i);
 }
+function baseWidth(){
+ const vw=pan.clientWidth,vh=pan.clientHeight;
+ // The artwork is 2:1. Fit both axes in landscape, retain portrait panning.
+ return innerWidth>innerHeight?Math.min(vw,2*vh):Math.max(vw,2*vh,784);
+}
 function mapSize(){
  const vw=pan.clientWidth,vh=pan.clientHeight;
- const base=Math.max(vw,vh*2,784);
+ const base=baseWidth();
  width=base*zoom;height=width/2;
- const px=0,py=0;
+ const px=Math.max(0,(vw-width)/2),py=Math.max(0,(vh-height)/2);
+ pan.classList.toggle('fitted',zoom===1&&innerWidth>innerHeight);
  $('world').style.cssText='width:'+(width+2*px)+'px;height:'+(height+2*py)+'px';
  map.style.cssText=pos(px,py)+';width:'+width+'px;height:'+height+'px';
 }
 function center(){
  const vw=pan.clientWidth,vh=pan.clientHeight;
- const x=limit(focus[0]*width,vw/2,width-vw/2),y=limit(focus[1]*height,vh/2,height-vh/2);
+ const x=width<=vw?width/2:limit(focus[0]*width,vw/2,width-vw/2);
+ const y=height<=vh?height/2:limit(focus[1]*height,vh/2,height-vh/2);
  pan.scrollLeft=x-vw/2;pan.scrollTop=y-vh/2;
  return [x,y];
 }
@@ -300,7 +320,7 @@ function findDisplay(){
 }
 function minimum(){
  if(mode!=='find'||hidden(mon))return 1;
- const n=matches(mon).length,base=Math.max(pan.clientWidth,pan.clientHeight*2,784);
+ const n=matches(mon).length,base=baseWidth();
  return Math.max(1,Math.ceil((n>16?1420:n>9?1210:n>6?980:0)/base*10)/10);
 }
 function resultList(){
@@ -337,7 +357,7 @@ function render(){
  }
 }
 function rezoom(v){
- focus=[(pan.scrollLeft+pan.clientWidth/2)/width,(pan.scrollTop+pan.clientHeight/2)/height];zoom=limit(v,1,3.5);render();
+ focus=[(pan.scrollLeft+pan.clientWidth/2-map.offsetLeft)/width,(pan.scrollTop+pan.clientHeight/2-map.offsetTop)/height];zoom=limit(v,1,3.5);render();
 }
 $('minus').onclick=()=>rezoom(zoom-.5);$('plus').onclick=()=>rezoom(zoom+.5);
 $('fit').onclick=()=>choose(mode,mode==='place'?route:mon);
