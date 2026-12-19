@@ -1,0 +1,374 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d38"><title>Johto Explorer</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}body{font:600 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#102d38;color:#fffdf4;--deep:#0d2a36;--gold:#ffd066;--left:max(18px,env(safe-area-inset-left));--right:max(18px,env(safe-area-inset-right));--bottom:max(9px,env(safe-area-inset-bottom));--top:max(10px,env(safe-area-inset-top))}
+button,input,select{color:inherit;font:inherit;border:none;border-radius:24px;padding:0;background:transparent}button,select{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.48;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #8ceeff;outline-offset:2px}button:active{filter:brightness(.85)}[hidden]{display:none!important}
+#pan{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;background:linear-gradient(#366e66,#186478 55%,#03546e)}
+#pan::-webkit-scrollbar{display:none}
+#world{position:relative}#map{position:absolute;background:url(./johto-landscape.png) center/100% 100% no-repeat;isolation:isolate}
+#map:before{position:absolute;inset:0;content:"";background:#06213212}body[data-mode="find"] #map:before{background:#0924326b}body[data-mode="place"] #map:before{background:#05243446}
+#shade{pointer-events:none;position:absolute;inset:0;background:linear-gradient(#041a2c73,transparent 19%,transparent 80%,#05243988)}
+.chrome,.pill,nav,#zoom,#paging,#status{background:#0c2935f7;border:1px solid #ffffff55;box-shadow:0 2px 9px #041c2b5e;color:#fffdf8;border-radius:30px}
+header,nav,#zoom,#status,#paging,#notice{display:flex;align-items:center;position:absolute;z-index:3}
+header{left:var(--left);right:var(--right);top:var(--top);gap:8px;justify-content:space-between;pointer-events:none}
+header>*{pointer-events:auto}header .chrome{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;height:42px}
+#brand{font-size:15px;letter-spacing:-.4px;white-space:nowrap}#brand svg{color:var(--gold)}#game{appearance:none;color:#34250b;background:var(--gold);font-size:13px;padding:6px 21px 6px 10px;max-width:118px}#brand label{position:relative}#brand label:after{content:"⌄";position:absolute;right:7px;top:1px;color:#34250b;pointer-events:none}
+#hideLabel{padding:0 12px;font-size:13px;cursor:pointer}#hide{appearance:none;background:#4c6572;padding:2px;width:32px;height:19px;margin:0}#hide:before{content:"";display:block;background:white;border-radius:50%;width:15px;height:15px}#hide:checked{background:#15957c}#hide:checked:before{margin-left:13px}
+nav{left:50%;transform:translateX(-50%);bottom:var(--bottom);gap:2px;padding:4px;white-space:nowrap}
+nav button,#status button,#paging button,.action,.pick{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 13px;font-size:13px}
+nav button[aria-pressed=true],.gold{background:var(--gold);color:#122832}
+#status{top:var(--top);left:50%;transform:translateX(-50%);max-width:35%;height:42px}
+#status button{min-width:0}#status strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#status small{white-space:nowrap;border-left:1px solid #ffffff44;padding-left:7px;color:var(--gold);font-size:12px}
+#zoom{right:var(--right);bottom:var(--bottom);padding:3px;align-items:center}#zoom button,#paging button{font-size:21px;width:38px;height:38px}#zoom #fit{font-size:12px;width:42px}#paging{bottom:var(--bottom);left:var(--left);font-size:12px;white-space:nowrap;padding:3px}
+.pin,.site,.mon,.hit,.city{position:absolute;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
+.pin,.site{display:flex;align-items:center;justify-content:center;min-width:40px;min-height:37px}
+.pin span,.site span,.tag{color:white;background:#0a2936ed;border:1px solid #fff9dc;box-shadow:0 1px 5px #00192f99;border-radius:9px;padding:2px 6px;font:bold 12px/16px Arial,sans-serif;min-width:28px}
+.site{z-index:1}.site span{font-size:11.5px;border:1px solid #ffffff6b;background:#0e302ee6;border-radius:15px;padding:2px 7px}
+.site span:before{content:"";display:inline-block;width:6px;height:6px;background:#ffcf59;transform:rotate(45deg);margin:0 5px 1px 0}
+.pin:hover span,.site:hover span{background:#154d5a}.done span{background:#08654a}.done span:after{content:" ✓"}
+.city{pointer-events:none;text-shadow:1px 1px 2px black,-1px -1px 2px black,0 1px 4px #000;color:#fff;font-weight:bold;font-size:12px}
+.mon,.hit{display:flex;align-items:center;flex-direction:column;justify-content:flex-end;gap:2px;z-index:1}
+.art{width:62px;height:59px;position:relative;display:block;pointer-events:none}
+.art img{position:absolute;image-rendering:pixelated;filter:drop-shadow(1px 0 white) drop-shadow(-1px 0 white) drop-shadow(0 1px white) drop-shadow(0 -1px white) drop-shadow(0 3px 3px #001825aa)}
+.tag{display:block;border-color:#ffffff80;border-radius:16px;padding:3px 9px;font-size:12px}
+.hit .art{width:46px;height:44px}.hit .tag{border:1px solid #ffda7c;border-radius:10px;padding:3px 6px;background:#0b2633}
+.hit small{color:#ffda7c;display:block;font-size:11px;line-height:14px}.owned .tag{background:#0c624d}.owned .tag:before{content:"✓ "}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#notice{left:50%;top:51%;transform:translate(-50%,-50%);padding:16px 23px;text-align:center;gap:9px;flex-direction:column;max-width:90%;width:max-content;border-radius:18px}
+#toast{position:absolute;bottom:calc(var(--bottom) + 55px);left:50%;transform:translateX(-50%);z-index:6;padding:6px 7px 6px 15px;width:max-content;max-width:93%;font-size:13px}
+#toast button{background:var(--gold);color:#122832;padding:7px 14px;margin-left:10px}
+dialog{margin:auto;color:#fdfbf0;background:#0c2835;border:1px solid #ffffff45;border-radius:22px;padding:0;width:min(440px,95vw);max-height:calc(100% - var(--top) - var(--bottom) - 8px);box-shadow:0 15px 60px #0006;overflow:auto}
+dialog::backdrop{background:#061f2db0}#dlghead{position:sticky;top:0;z-index:2;background:#0c2835;padding:12px 16px 8px;display:flex;align-items:center;gap:8px}#dlghead button{margin-left:auto;min-width:36px;height:36px;background:#25424e;font-size:20px}h2{margin:0;font-size:18px}#content{padding:0 16px 16px}.hint{font-size:12px;color:#c2d8dc;margin:8px 0 10px;line-height:1.5}
+#q{width:100%;font-size:16px;border-radius:12px;background:#1b3c49;border:1px solid #ffffff33;padding:11px 13px}
+.pick{width:100%;justify-content:flex-start;border-radius:10px;padding:7px 8px;min-height:46px;gap:10px;text-align:left;border-bottom:1px solid #ffffff14}
+.pick:hover,.soft{background:#1e424f}.pick small{margin-left:auto;color:#ffda7c;text-align:right;font-size:12px}.pick .art{height:34px;width:38px}
+#choices{max-height:45vh;overflow:auto;overscroll-behavior:contain;margin-top:8px}
+.info{display:flex;align-items:center;gap:15px}.info .art{flex-shrink:0}.info strong{font-size:17px;color:var(--gold)}
+.detail{padding:10px 0;border-top:1px solid #ffffff26;font-size:13px}.detail small{display:block;color:#c4dcdf;margin-top:4px;font-size:12px}.detail b{color:#ffda7c}
+.actions{display:flex;gap:8px;position:sticky;bottom:0;background:#0c2835;padding:10px 0}.action{flex:1;min-height:42px}
+#collection{position:absolute;left:var(--left);bottom:var(--bottom);display:flex;gap:6px;align-items:center;min-height:40px;font-size:12px;padding:0 12px;z-index:3}#collection b{font-size:13px;color:#ffdb80}
+@media(max-width:900px){#status{left:56%;max-width:32%}}
+@media(max-width:760px){#brand>strong{display:none}#status{left:50%;max-width:46%}nav button{padding:0 9px}#collection{font-size:11px;padding:0 8px}#zoom button{width:32px}#zoom #fit{width:34px}}
+@media(max-width:645px),(orientation:portrait){
+ #brand>strong{display:inline}header{top:var(--top)}#status{top:calc(var(--top) + 49px);left:50%;max-width:94%}
+ #zoom,#collection,#paging{bottom:calc(var(--bottom) + 57px)}
+ #toast{bottom:calc(var(--bottom) + 112px)}
+ nav{width:max-content;max-width:98vw}nav button{padding:0 10px;font-size:12px}#hideLabel{font-size:12px;padding:0 9px}
+ #pan{top:calc(var(--top) + 51px);bottom:calc(var(--bottom) + 108px)}body:not([data-mode=explore]) #pan{top:calc(var(--top) + 99px)}
+ #shade{display:none}body{--left:10px;--right:10px}
+}
+@media(max-width:420px){#brand>strong{display:none}nav button{padding:0 8px}}
+@media(max-width:350px){nav svg{display:none}}
+
+#placesSwitch{font-size:12px;gap:7px;padding:0 13px}
+#placesSwitch:before{content:"";width:8px;height:8px;background:#ffcf59;transform:rotate(45deg)}
+#placesSwitch[aria-pressed=true]{background:#ffcf59;color:#162c36}
+#placesSwitch[aria-pressed=true]:before{background:#162c36}
+.minimal span{border-radius:50%;font-size:0;background:#14323aed;width:18px;height:18px;min-width:0;padding:0;display:grid;place-items:center}
+.minimal span:before{margin:0;width:7px;height:7px}
+.minimal.done span:after{display:none}
+#placesSwitch,#collection{white-space:nowrap}
+#status small{cursor:pointer}
+#matches{display:none}
+@media(max-width:645px),(orientation:portrait){
+ #matches:not([hidden]){display:flex;position:absolute;z-index:2;bottom:calc(var(--bottom) + 111px);width:100%;gap:8px;overflow-x:auto;padding:7px 10px;background:linear-gradient(transparent,#062634b0)}
+ #matches button{flex-shrink:0;font-size:12px;padding:9px 12px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .tag{font-size:11px;padding:2px 6px}
+}
+@media(max-height:365px) and (min-width:646px){
+ .mon .art{width:52px;height:48px}
+ #current{padding:0 7px;font-size:12px}
+}
+.minimal span{display:flex;align-items:center;justify-content:center;line-height:0}
+#status #current{padding-right:7px}
+#status #total{padding-left:0;flex-shrink:0}
+.linkinfo{display:block;font-size:11px;color:#b4ced5;font-weight:500;margin-top:3px}
+.pick small{min-width:65px}
+@media(min-width:761px) and (max-width:820px){#brand>strong{display:none}#status{left:50%}}
+@media(max-width:760px){#status button{font-size:12px;padding:0 8px}}
+@media(min-width:646px) and (max-width:700px){nav button{font-size:12px;padding:0 7px}}
+#status #clearSelection{flex:none;width:42px;min-height:42px;padding:0}
+#clearSelection span{background:#31515d;border-radius:50%;width:28px;height:28px;font:22px/27px Arial;color:#fff}
+#clearSelection:hover span,#clearSelection:focus-visible span{background:var(--gold);color:var(--deep)}
+#status #total{padding-right:2px}
+@media(min-width:821px) and (max-width:950px){#status{max-width:36%}}
+#leave{color:var(--gold);min-height:40px;padding:0 5px;font-size:14px}
+#brand{padding-left:6px}
+#brand strong{font-size:14px}
+@media (min-width:646px) and (max-width:930px){#brand strong{display:none}}
+.art .missing{display:grid;place-items:center;background:#14323a;border:2px solid #ffe3a2;color:white;font-size:11px;border-radius:50%;width:32px;height:32px;margin:auto}
+</style></head>
+<body data-mode="explore">
+<div id="pan"><div id="world"><div id="map"></div></div></div><div id="shade"></div>
+<header><div class="chrome" id="brand"><button id="leave" aria-label="Back to Pokédex app">‹ Back</button><strong>Johto Explorer</strong><label><select id="game" aria-label="Game"><option value="hg">HeartGold</option><option value="ss">SoulSilver</option></select></label></div>
+<button id="placesSwitch" class="chrome" aria-pressed="false">Area labels</button><label id="hideLabel" class="chrome" hidden>Hide caught<input type="checkbox" id="hide"></label></header>
+<div id="status" hidden><button id="current"></button><button id="total" aria-label="View results list"></button><button id="clearSelection" title="Clear selection" aria-label="Clear selection and return to Explore"><span aria-hidden="true">×</span></button></div>
+<div id="notice" class="chrome" hidden></div>
+<button class="chrome" id="collection" aria-label="Johto catch list and help">Caught <b>0</b></button>
+<div id="paging" hidden><button id="prev" aria-label="Previous page">‹</button><span id="pages"></span><button id="next" aria-label="Next page">›</button></div>
+<div id="matches" hidden></div><nav><button id="explore"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2 6-6 2 2-6Z"/></svg>Explore</button><button id="place"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M20 10C20 16 12 22 12 22S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>By location</button><button id="find"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Find Pokémon</button></nav>
+<div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit" aria-label="Recenter map"></button><button id="plus" aria-label="Zoom in">+</button></div>
+<div id="toast" class="chrome" role="status" hidden></div>
+<dialog id="dialog"><div id="dlghead"><h2 id="title"></h2><button aria-label="Close" id="close">×</button></div><div id="content"></div></dialog>
+<script src="./johto-data.js"></script>
+<script>
+'use strict';
+const bridge = window.parent.johtoBridge;
+if (!bridge) location.replace('./');
+const {originalJohtoPins,originalJohtoAreas,base,version} = bridge;
+const entries = bridge.entries;
+
+
+const $=id=>document.getElementById(id),pan=$('pan'),map=$('map'),dlg=$('dialog');
+const proper=s=>s.replaceAll('-',' ').replace(/\b\w/g,l=>l.toUpperCase());
+const nameOf=i=>({29:'Nidoran♀',32:'Nidoran♂',83:'Farfetch’d',122:'Mr. Mime',250:'Ho-Oh',439:'Mime Jr.'}[i]||proper(names[i]));
+const titleOf=r=>typeof r==='number'?'Route '+r:r;
+const routes=originalJohtoPins.map(p=>p[0]);
+const routeCache=new Map(), games=['hg','ss'], all={hg:new Map(),ss:new Map()},caught={hg:new Set(),ss:new Set()};
+for(const r of routes){
+ const rows=[];
+ for(const area of originalJohtoAreas[r]){
+  const mons=new Map();
+  for(const [v,i,method,chance,min_level,max_level,conditions] of snapshot[area]){
+   if(!mons.has(i))mons.set(i,{area:subareas[area],pokemon:{name:names[i],url:'pokemon/'+i+'/'},version_details:games.map(g=>({version:{name:version(g)},encounter_details:[]}))});
+   mons.get(i).version_details[v].encounter_details.push({method,chance,min_level,max_level,conditions});
+  }
+  for(const p of mons.values()){
+   p.version_details=p.version_details.filter(v=>v.encounter_details.length);
+   rows.push(p);
+  }
+ }
+ routeCache.set(r,rows);
+ for(const g of games)all[g].set(r,entries(r,g,routeCache));
+}
+const positions=[[682,333],[654,281],[636,208],[592,283],[489,318],[229,218],[267,111],[411,173],[407,132],[335,78],[146,168],[131,284],[111,324],[507,139],[670,104],[728,151],[752,229],[720,293],[64,237],[104,172],[699,210],[564,327],[302,250],[416,298],[568,181],[273,77],[519,84],[738,89],[788,113],[641,68],[177,339],[84,106],[401,72],[482,244]];
+const connections=[
+'New Bark Town · Cherrygrove City · Route 46','Cherrygrove City · Route 31','Violet City · Dark Cave · Route 30','Violet City · Ruins of Alph · Union Cave','Union Cave · Azalea Town','Ilex Forest · Goldenrod City','Goldenrod City · National Park · Route 36','National Park · Routes 35 and 37 · Violet City · Ruins of Alph','Route 36 · Ecruteak City','Ecruteak City · Route 39','Route 38 · Olivine City','Olivine City · Route 41','Route 40 · Whirl Islands · Cianwood City','Ecruteak City · Mt. Mortar · Mahogany Town','Mahogany Town · Lake of Rage','Mahogany Town · Ice Path','Blackthorn City south to Route 46','Route 45 · Route 29','Cianwood City via Cliff Edge Gate · Route 48','Route 47 · Safari Zone','Routes 31, 45 and 46','Routes 32 and 33','Azalea Town · Route 34','Azalea Town','Violet City','Routes 35 and 36','Route 42','Route 44 · Blackthorn City','Blackthorn City','Route 43','Route 41','North of Route 48','Ecruteak City','Routes 32 and 36'];
+const cities=[['New Bark Town',770,322],['Cherrygrove City',623,359],['Violet City',573,231],['Azalea Town',424,352],['Goldenrod City',260,171],['Ecruteak City',409,102],['Olivine City',191,286],['Cianwood City',60,368],['Mahogany Town',666,143],['Blackthorn City',787,155]];
+function sync(){
+ const latest=bridge.collection();
+ if(!latest)return false;
+ for(const g of games)caught[g]=new Set(latest[g]||[]);
+ return true;
+}
+let labels=false;let mode='explore',game='hg',route=41,mon=179,zoom=1,page=0,focus=[.5,.5],width,height,per=8,timer;
+const list=r=>all[game].get(r), matches=i=>routes.filter(r=>list(r).some(p=>p.id===i)), owns=i=>caught[game].has(i),hidden=i=>$('hide').checked&&owns(i);
+const levels=d=>'Lv. '+d.min_level+(d.max_level>d.min_level?'–'+d.max_level:'');
+const coords=r=>positions[routes.indexOf(r)].map((n,i)=>n/(i?422:844));
+const pos=(x,y)=>'left:'+x+'px;top:'+y+'px';
+const limit=(v,a,b)=>Math.max(a,Math.min(v,b));
+const sprite=i=>'<span class="art"><img loading="lazy" alt="" src="'+base+i+'.png" data-poke="'+i+'"></span>';
+
+// Match the visual sizes of the static PNGs, including when loaded from an offline pack.
+const bounds = {"363":[29,31,39,34],"63":[22,26,51,44],"10":[33,33,31,35],"419":[18,13,60,69],"177":[30,28,29,37],"226":[12,20,73,55],"286":[25,17,46,62],"208":[5,12,81,74],"48":[30,20,41,53],"333":[13,30,70,36],"22":[3,8,82,72],"113":[23,26,51,44],"354":[25,22,49,51],"433":[32,30,32,37],"337":[28,25,41,46],"246":[31,28,34,44],"235":[16,23,52,49],"266":[24,27,48,43],"207":[18,21,59,51],"417":[26,24,44,49],"76":[13,22,65,57],"216":[34,30,27,36],"61":[20,26,59,46],"193":[9,28,78,41],"214":[20,12,58,63],"43":[31,32,34,35],"455":[9,18,78,60],"96":[21,22,51,52],"82":[18,20,55,53],"198":[29,24,40,44],"211":[28,28,38,44],"190":[35,21,32,56],"305":[19,23,58,49],"234":[22,13,45,71],"16":[31,27,37,41],"114":[25,28,47,42],"79":[17,27,56,44],"28":[21,22,53,49],"187":[29,25,46,43],"104":[22,27,41,39],"322":[27,25,43,47],"406":[35,30,24,40],"52":[27,23,41,49],"125":[18,16,60,61],"374":[28,31,41,34],"453":[29,27,38,42],"33":[21,20,51,51],"273":[35,29,27,38],"315":[20,25,56,46],"167":[26,36,42,26],"314":[31,25,34,45],"70":[16,20,51,48],"119":[17,23,59,50],"92":[16,21,65,55],"209":[27,28,39,39],"111":[14,21,64,54],"165":[25,24,42,48],"19":[28,22,36,43],"249":[0,2,96,85],"451":[22,25,52,46],"329":[17,24,62,47],"46":[20,27,45,37],"55":[15,19,59,59],"123":[22,19,50,61],"372":[27,23,43,49],"161":[30,15,32,63],"27":[32,27,35,39],"231":[28,34,37,31],"355":[29,28,38,41],"310":[19,15,54,67],"148":[18,11,60,68],"201":[39,31,18,34],"100":[33,33,30,30],"285":[27,31,39,33],"339":[26,35,44,27],"335":[19,18,58,61],"206":[27,23,37,45],"37":[20,28,53,46],"403":[25,30,47,36],"264":[11,31,75,34],"54":[33,24,34,45],"307":[27,27,43,42],"116":[32,31,30,35],"164":[27,14,42,66],"128":[21,18,67,59],"147":[29,26,35,44],"97":[16,15,58,62],"60":[29,35,48,34],"194":[26,34,41,31],"131":[17,15,68,66],"108":[21,24,56,52],"191":[35,31,26,32],"371":[30,23,31,49],"375":[11,21,74,54],"447":[26,25,42,45],"56":[20,24,63,49],"23":[27,25,41,44],"265":[30,28,36,40],"399":[27,29,42,39],"288":[10,20,67,55],"223":[30,30,36,36],"124":[17,20,58,53],"122":[21,21,55,53],"66":[22,23,50,50],"415":[18,32,60,33],"183":[27,31,43,34],"67":[18,13,56,69],"443":[25,20,45,51],"341":[20,26,48,44],"325":[33,23,26,51],"90":[30,33,36,31],"42":[8,15,80,62],"270":[30,32,36,33],"50":[31,37,38,27],"304":[32,32,31,31],"11":[33,29,31,37],"69":[29,26,37,44],"44":[21,26,49,45],"404":[18,24,60,48],"220":[32,39,32,22],"299":[30,25,37,46],"364":[19,24,59,47],"284":[17,19,63,58],"359":[22,19,53,58],"437":[3,19,90,58],"280":[37,29,23,38],"296":[24,21,48,53],"117":[23,25,50,47],"84":[21,21,52,53],"332":[17,13,63,70],"77":[27,20,52,57],"222":[28,27,41,42],"293":[25,28,39,38],"29":[29,34,34,34],"236":[33,25,30,45],"73":[2,19,71,63],"17":[10,5,68,80],"110":[12,14,78,64],"127":[6,15,66,61],"401":[30,26,32,45],"283":[26,27,44,42],"241":[21,25,54,47],"227":[13,14,66,68],"338":[16,16,64,64],"250":[6,3,83,91],"93":[16,21,61,48],"271":[26,26,44,45],"436":[33,30,31,37],"98":[25,30,50,39],"58":[24,26,48,42],"109":[15,21,65,53],"263":[25,33,55,38],"102":[21,30,54,36],"75":[13,26,67,44],"30":[25,22,47,45],"324":[18,17,62,63],"356":[11,14,74,68],"420":[33,32,31,32],"180":[29,22,40,51],"331":[19,30,54,37],"267":[19,23,58,50],"213":[26,25,47,45],"12":[19,22,57,51],"170":[16,31,57,35],"35":[27,31,41,39],"14":[36,29,21,39],"120":[29,25,40,44],"21":[33,27,32,39],"105":[14,22,64,47],"15":[15,19,62,59],"189":[20,18,55,51],"229":[16,13,65,67],"179":[27,32,41,39],"81":[31,36,35,24],"290":[23,34,51,27],"99":[11,19,77,59],"188":[26,34,40,30],"163":[24,26,43,43],"115":[11,19,71,61],"449":[17,28,62,40],"268":[21,29,54,38],"162":[26,20,43,56],"328":[29,27,38,42],"171":[15,26,65,46],"225":[22,24,46,50],"129":[26,19,44,57],"80":[23,20,53,60],"83":[24,26,45,48],"185":[26,17,47,55],"228":[29,25,37,44],"202":[25,23,46,51],"412":[35,26,24,44],"308":[29,15,38,66],"402":[20,19,50,58],"88":[19,29,53,37],"353":[31,28,35,39],"41":[22,28,51,37],"130":[5,9,81,77],"13":[34,30,28,37],"118":[15,27,64,39],"47":[19,20,55,57],"313":[26,23,45,50],"311":[30,26,31,43],"203":[22,13,51,69],"72":[23,22,50,53],"418":[32,24,40,49],"358":[38,18,20,58],"269":[16,26,64,43],"298":[29,25,44,43],"336":[10,18,74,59],"441":[30,28,37,41],"309":[23,31,49,35],"126":[19,18,60,61],"39":[32,30,34,35],"204":[29,26,35,41],"274":[27,20,43,56],"95":[13,11,72,73],"85":[17,11,61,76],"195":[19,25,59,52],"89":[10,20,78,58],"312":[31,26,36,43],"74":[21,35,56,24],"20":[19,22,56,51],"86":[26,26,55,46],"112":[10,18,73,63],"32":[28,28,34,36],"200":[27,27,41,42],"327":[29,22,35,50],"132":[30,33,36,29],"24":[10,14,61,65]};
+function align(root){
+ for(const img of root.querySelectorAll('img[data-poke]')){
+  const id=img.dataset.poke;
+  const [a,b,w,h]=bounds[id],box=img.parentNode;
+  const W=box.clientWidth,H=box.clientHeight,k=Math.min((W-3)/w,(H-3)/h);
+  img.style.cssText=pos((W-w*k)/2-a*k,H-2-(b+h)*k)+';width:'+96*k+'px';
+  img.onerror=()=>{box.innerHTML='<span class="missing">#'+id+'</span>'};
+  if(img.complete&&!img.naturalWidth)img.onerror();
+ }
+}
+function modal(title,html){
+ $('title').textContent=title;$('content').innerHTML=html;
+ if(!dlg.open)dlg.showModal();
+ dlg.scrollTop=0;align(dlg);
+}
+$('close').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg){const b=dlg.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dlg.close()}});
+function choose(m,value){
+ dlg.close();mode=m;page=0;
+ if(m==='place')route=value;
+ if(m==='find')mon=value;
+ zoom=m==='place'?2.6:1;focus=m==='place'?coords(route):[.5,.5];if(m==='find'&&matches(mon).length&&(innerWidth<innerHeight||matches(mon).length>9))focus=coords(matches(mon)[0]);render();
+}
+function picker(m){
+ const places=m==='place';
+ modal(places?'Choose a location':'Find Pokémon','<input id="q" type="search" autocomplete="off" placeholder="'+(places?'Route number or area':'Name or National Dex number')+'" aria-label="Search"><div class="hint" id="summary"></div><div id="choices"></div>');
+ const items=places?routes.map(r=>[r,titleOf(r)]):Object.keys(names).map(Number).filter(i=>matches(i).length).map(i=>[i,nameOf(i)]).sort((a,b)=>a[1].localeCompare(b[1]));
+ const update=()=>{
+  const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const q=normalize($('q').value),result=items.filter(([i,s])=>normalize(s).includes(q)||(!places&&Number(q)===i));
+  $('summary').textContent=$('game').selectedOptions[0].text+' · '+result.length+(places?' locations':' listed species');
+  $('choices').innerHTML=result.map(([i,t])=>{
+   const total=places?list(i).length:matches(i).length;
+   return '<button class="pick" data-choice="'+(places?routes.indexOf(i):i)+'">'+(places?'':sprite(i)+'#'+String(i).padStart(3,'0')+' ')+t+'<small>'+(places?list(i).filter(p=>owns(p.id)).length+' / '+total+' caught':(owns(i)?'✓ Caught · ':'')+total+(total===1?' place':' places'))+'</small></button>'
+  }).join('')||'<p class="hint">No match in this game’s Johto data. Try another name or number.</p>';
+  $('choices').scrollTop=0;align($('choices'));
+ };
+ $('choices').onclick=e=>{const b=e.target.closest('[data-choice]');if(b)choose(m,places?routes[+b.dataset.choice]:+b.dataset.choice)};
+ $('q').oninput=update;$('q').onkeydown=e=>{if(e.key==='Enter')$('choices').querySelector('button')?.click()};update();
+ if(!navigator.maxTouchPoints)$('q').focus();
+}
+
+function change(i,g=game,adding=!caught[g].has(i),undo=false){
+ const result=bridge.setCaught(g,i,adding);
+ if(!result){
+  sync();render();
+  modal('Could not save','<p class="hint">No change was saved. Check device storage and export a backup in the Pokédex before trying again.</p>');
+  return;
+ }
+ sync();dlg.close();render();clearTimeout(timer);
+ $('toast').innerHTML=nameOf(i)+(adding?' caught':' removed')+' · '+(g==='hg'?'HG':'SS')+(undo?'':'<button id="undo">Undo</button>');
+ $('toast').hidden=false;
+ if(!undo)$('undo').onclick=()=>change(i,g,!adding,true);
+ timer=setTimeout(()=>$('toast').hidden=true,undo?1800:5500);
+}
+function collectionInfo(){
+ const items=[...caught[game]].filter(i=>names[i]);
+ modal('Johto catches','<p class="hint">Counts include all catches in each game. The list below shows species in this Johto guide. Changes are saved in your Pokédex.</p><div class="info"><strong>HeartGold · '+caught.hg.size+'</strong><strong>SoulSilver · '+caught.ss.size+'</strong></div><p class="hint">Tap a numbered route or a gold diamond. Drag the map to pan. Tap the zoom percentage to recenter. Tap the gold count at the top for a list. For crowded searches the map zooms in to separate the sprites. Choose a catch below to remove it from '+$('game').selectedOptions[0].text+'.</p>'+items.map(i=>'<button class="pick" onclick="change('+i+')">'+sprite(i)+nameOf(i)+'<small>Remove</small></button>').join('')+'<p class="hint">Johto Explorer · 34 mapped locations. Schematic artwork. Data and sprites from PokéAPI. Use Region Map → Johto to download static sprites for offline use. Route connections checked against Bulbapedia. Some list entries require special events or conditions.</p>');
+}
+function condition(s){
+ const b=s.match(/^johto-safari-blocks-(\w+)-min-(\d+)$/);
+ if(b)return b[2]+'+ '+proper(b[1])+' points';
+ return proper(s.replace('time-',''));
+}
+function details(r,i){
+ const p=list(r).find(p=>p.id===i);const rows=new Map();
+ for(const d of p.details){
+  const key=[proper(d.area),proper(d.method),levels(d),d.conditions.map(condition).join(' · ')].filter(Boolean).join(' · ');
+  if(!rows.has(key))rows.set(key,[]);rows.get(key).push(d.chance);
+ }
+ modal(nameOf(i)+'  ·  #'+String(i).padStart(3,'0'),'<div class="info">'+sprite(i)+'<div><strong>'+titleOf(r)+'</strong><div class="hint">'+connections[routes.indexOf(r)]+'</div></div></div><div class="actions"><button class="action gold" id="catch">'+(owns(i)?'Undo catch':'Mark caught')+'</button><button class="action soft" id="other">'+(mode==='find'?'View location':'Find on map')+'</button></div><div class="hint">'+$('game').selectedOptions[0].text+' · Percentages are individual encounter slots. Conditions can overlap.</div>'+[...rows].map(([k,ch])=>'<div class="detail">'+k+'<small>Slot rates &nbsp; <b>'+ch.map(v=>v?v+'%':'Unknown').join(' · ')+'</b></small></div>').join(''));
+ $('catch').onclick=()=>change(i);$('other').onclick=()=>mode==='find'?choose('place',r):choose('find',i);
+}
+function mapSize(){
+ const vw=pan.clientWidth,vh=pan.clientHeight;
+ const base=Math.max(vw,vh*2,784);
+ width=base*zoom;height=width/2;
+ const px=0,py=0;
+ $('world').style.cssText='width:'+(width+2*px)+'px;height:'+(height+2*py)+'px';
+ map.style.cssText=pos(px,py)+';width:'+width+'px;height:'+height+'px';
+}
+function center(){
+ const vw=pan.clientWidth,vh=pan.clientHeight;
+ const x=limit(focus[0]*width,vw/2,width-vw/2),y=limit(focus[1]*height,vh/2,height-vh/2);
+ pan.scrollLeft=x-vw/2;pan.scrollTop=y-vh/2;
+ return [x,y];
+}
+function explore(){
+ const named=labels;
+ const compact=width<1100;
+
+ return routes.map((r,j)=>{
+  const [x,y]=coords(r),done=list(r).length&&list(r).every(p=>owns(p.id));
+  return '<button class="'+(j<20?'pin':(named?'site':'site minimal'))+(done?' done':'')+'" style="'+pos(x*width,y*height)+'" title="'+titleOf(r)+'" aria-label="'+titleOf(r)+'" data-route="'+j+'"><span>'+r+'</span></button>';
+ }).join('')+cities.filter(([t])=>!compact||(!named&&['New Bark Town','Goldenrod City','Olivine City','Violet City','Ecruteak City'].includes(t))).map(([t,x,y])=>'<span class="city" style="'+pos(x/844*width,y/422*height)+'">'+t+'</span>').join('');
+}
+function areaDisplay(cx,cy){
+ const data=list(route).filter(p=>!hidden(p.id));
+ const w=pan.clientWidth,h=pan.clientHeight;
+ const cols=w<560?3:4,rows=h>=455?3:2;
+ per=cols*rows;const pages=Math.max(1,Math.ceil(data.length/per));page=limit(page,0,pages-1);
+ $('paging').hidden=pages<=1;$('prev').disabled=page===0;$('next').disabled=page>=pages-1;$('pages').textContent=(page+1)+' / '+pages;
+ const slice=data.slice(page*per,(page+1)*per);
+ const rc=Math.ceil(slice.length/cols),block=Math.ceil(slice.length/rc)||1;
+ const visible=Math.min(820,w-38),usable=Math.min(440,h-(pan.offsetTop>0?22:112));
+ const layer=slice.map((p,j)=>{
+  const row=Math.floor(j/block),n=Math.min(block,slice.length-row*block);
+  let x=cx+((j%block+.5)/n-.5)*visible;
+  let y=cy+((row+.5)/rc-.5)*usable+Math.sin(j*2.7)*Math.min(12,Math.max(0,(usable/rc-90)/2));
+  if(route===41&&zoom===2.6&&slice.length===7&&cols===4){
+   const [u,v]=[[.237,.3],[.429,.29],[.624,.32],[.8,.44],[.26,.65],[.46,.68],[.68,.7]][j];
+   x=cx+(u-.5)*visible;y=cy+(v-.5)*Math.min(415,h);
+  }
+  return '<button class="mon'+(owns(p.id)?' owned':'')+'" data-id="'+p.id+'" style="'+pos(x,y)+'">'+sprite(p.id)+'<span class="tag">'+nameOf(p.id)+'</span></button>';
+ }).join('');
+ return [layer,titleOf(route),list(route).filter(p=>owns(p.id)).length+' / '+list(route).length+' caught'];
+}
+function findDisplay(){
+ const results=matches(mon),points=[],paths=[],cards=[];
+
+ const pad=pan.offsetTop?45:Math.max(48,Math.min(120,pan.clientHeight*.30));
+ if(!hidden(mon))for(const r of results){
+  const [x,y]=coords(r),ax=x*width,ay=y*height,ds=list(r).find(p=>p.id===mon).details;
+  const lo=Math.min(...ds.map(d=>d.min_level)),hi=Math.max(...ds.map(d=>d.max_level));
+  const special=r==='Safari Zone'&&mon===179,hw=special?83:Math.max(48,titleOf(r).length*3.6+10);
+  let u,v;
+  for(let k=0;k<1800;k++){
+   const dist=5*Math.sqrt(k)*1.5;
+   u=limit(ax+dist*Math.cos(k*2.4),hw+4,width-hw-4);v=limit(ay-27+dist*Math.sin(k*2.4),pad+5,height-pad);
+   if(points.every(([a,b,s])=>Math.abs(a-u)>s+hw+3||Math.abs(b-v)>89))break;
+  }
+  points.push([u,v,hw]);paths.push('<path d="M'+u+' '+v+' L'+ax+' '+ay+'" stroke="#ffdb76" stroke-width="2"/><circle cx="'+ax+'" cy="'+ay+'" r="4" fill="#ffdc67" stroke="#183139"/>');
+  cards.push('<button class="hit'+(owns(mon)?' owned':'')+'" data-id="'+mon+'" data-area="'+routes.indexOf(r)+'" style="'+pos(u,v)+'">'+sprite(mon)+'<span class="tag">'+titleOf(r)+(special?' · Rocky Beach':'')+'<small>Lv. '+lo+(lo===hi?'':'–'+hi)+(special?' · 5+ Forest points':'')+'</small></span></button>');
+ }
+ return [cards.length?'<svg id="lines">'+paths.join('')+'</svg>'+cards.join(''):'',nameOf(mon),results.length+(results.length===1?' location':' locations')];
+}
+function minimum(){
+ if(mode!=='find'||hidden(mon))return 1;
+ const n=matches(mon).length,base=Math.max(pan.clientWidth,pan.clientHeight*2,784);
+ return Math.max(1,Math.ceil((n>16?1420:n>9?1210:n>6?980:0)/base*10)/10);
+}
+function resultList(){
+ const places=mode==='find',records=places?matches(mon).filter(()=>!hidden(mon)):list(route).filter(p=>!hidden(p.id));
+ const desc=places?'Choose an area for encounter methods and levels.':connections[routes.indexOf(route)];
+ modal(places?nameOf(mon)+' · Locations':titleOf(route)+' · Encounters','<p class="hint">'+desc+'</p>'+records.map(item=>{
+  const r=places?item:route,p=places?list(r).find(a=>a.id===mon):item;
+  const lo=Math.min(...p.details.map(d=>d.min_level)),hi=Math.max(...p.details.map(d=>d.max_level));
+  return '<button class="pick" onclick="details(routes['+routes.indexOf(r)+'],'+p.id+')">'+(places?titleOf(r):sprite(p.id)+nameOf(p.id))+'<small>'+(owns(p.id)?'✓ ':'')+'Lv. '+lo+(hi===lo?'':'–'+hi)+' ›</small></button>'
+ }).join('')+(!records.length?'<p class="hint">No visible entries.</p>':''));
+}
+$('total').onclick=resultList;
+$('clearSelection').onclick=()=>{
+ choose('explore');
+ $('explore').focus({preventScroll:true});
+};
+function render(){
+ document.body.dataset.mode=mode;
+ for(const m of ['explore','place','find'])$(m).setAttribute('aria-pressed',mode===m);
+ $('placesSwitch').hidden=mode!=='explore';
+ $('matches').hidden=mode!=='find'||hidden(mon);
+ $('matches').innerHTML=mode==='find'?matches(mon).map(r=>'<button class="chrome" onclick="details(routes['+routes.indexOf(r)+'],mon)">'+titleOf(r)+' ›</button>').join(''):'';
+ $('hideLabel').hidden=$('status').hidden=mode==='explore';$('notice').hidden=$('paging').hidden=true;
+ zoom=Math.max(zoom,minimum());$('minus').disabled=zoom<=minimum();$('plus').disabled=zoom>=3.5;$('fit').textContent=Math.round(zoom*100)+'%';
+ map.replaceChildren();mapSize();const [cx,cy]=center();
+ const [html,title,count]=mode==='explore'?[explore(),'','']:mode==='place'?areaDisplay(cx,cy):findDisplay();
+ $('collection').hidden=!$('paging').hidden;$('collection').querySelector('b').textContent=caught[game].size;
+ $('current').innerHTML='<strong>'+title+' ▾</strong>';$('total').innerHTML='<small>'+count+' ›</small>';
+ map.innerHTML=html;align(map);
+ if(!html){
+  $('notice').hidden=false;
+  const missing=mode==='find'&&!matches(mon).length;
+  $('notice').innerHTML=missing?nameOf(mon)+' has no listed locations in '+$('game').selectedOptions[0].text+'.<button class="action gold" onclick="picker(\'find\')">Find another</button>':'Caught in '+$('game').selectedOptions[0].text+'<button class="action gold" onclick="$(\'hide\').checked=false;render()">Show caught</button>';
+ }
+}
+function rezoom(v){
+ focus=[(pan.scrollLeft+pan.clientWidth/2)/width,(pan.scrollTop+pan.clientHeight/2)/height];zoom=limit(v,1,3.5);render();
+}
+$('minus').onclick=()=>rezoom(zoom-.5);$('plus').onclick=()=>rezoom(zoom+.5);
+$('fit').onclick=()=>choose(mode,mode==='place'?route:mon);
+$('game').onchange=()=>{game=$('game').value;page=0;render()};
+$('hide').onchange=()=>{page=0;render()};$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('placesSwitch').onclick=()=>{labels=!labels;$('placesSwitch').setAttribute('aria-pressed',labels);map.innerHTML=explore()};
+$('collection').onclick=collectionInfo;$('explore').onclick=()=>choose('explore');$('place').onclick=()=>picker('place');$('find').onclick=()=>picker('find');$('current').onclick=()=>picker(mode);
+map.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.route!==undefined)choose('place',routes[+b.dataset.route]);
+ else if(b.dataset.id)details(mode==='find'?routes[+b.dataset.area]:route,+b.dataset.id);
+};
+let drag=null;
+pan.onpointerdown=e=>{if(e.pointerType==='mouse'&&e.button===0)drag=[e.clientX,e.clientY,pan.scrollLeft,pan.scrollTop]};
+pan.onpointermove=e=>{if(drag&&(e.buttons&1)){let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.hypot(dx,dy)>5){pan.setPointerCapture(e.pointerId);pan.scrollLeft=drag[2]-dx;pan.scrollTop=drag[3]-dy}}};
+pan.onpointerup=pan.onpointercancel=()=>drag=null;
+
+$('leave').onclick=()=>bridge.close(game,$('hide').checked);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!dlg.open){
+  e.preventDefault();
+  if(mode==='explore') $('leave').click(); else choose('explore');
+ }
+});
+game=bridge.game;
+$('game').value=game;
+$('hide').checked=bridge.hide;
+sync();
+window.addEventListener('storage',e=>{if(e.key==='dex-caught-games-v1'&&sync()){dlg.close();render()}});
+window.addEventListener('resize',()=>requestAnimationFrame(render));
+render();
+bridge.ready();
+
+</script></body></html>
