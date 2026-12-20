@@ -388,7 +388,7 @@ $('hide').checked=bridge.hide;
 sync();
 window.addEventListener('storage',e=>{if(e.key==='dex-caught-games-v1'&&sync()){dlg.close();render()}});
 window.addEventListener('resize',()=>requestAnimationFrame(render));
-render();
+if(bridge.target)choose('find',bridge.target.id);else render();
 bridge.ready();
 
 </script></body></html>
